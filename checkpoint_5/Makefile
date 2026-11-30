@@ -5,24 +5,20 @@ REQUIRED_FLAGS := -std=c++17 -Wall -Wextra -Wpedantic
 DEPFLAGS := -MMD -MP
 .DEFAULT_GOAL := all
 
-CP4 := ../checkpoint_4
-CPPFLAGS += -I$(CP4)/include -Iinclude
+CPPFLAGS += -Iinclude
 EXEEXT := $(if $(filter Windows_NT,$(OS)),.exe,)
 TARGET := linker$(EXEEXT)
 TEST_BIN := build/test_linker$(EXEEXT)
 
-# Nome do modulo responsavel pela leitura dos objetos.
-# ObjectParser.cpp local e uma copia legada: use apenas o original do CP4.
-LINK_PARSER ?= LinkerParser
-MODULES := $(LINK_PARSER) LinkerPassOne LinkerPassTwo LinkerPipeline
+# O parser do ligador reutiliza a copia local do parser legado.
+LINK_PARSER ?= LinkerObjectParser
+MODULES := ObjectParser $(LINK_PARSER) LinkerPassOne LinkerPassTwo LinkerPipeline
 LOCAL_SRC := $(addprefix src/,$(addsuffix .cpp,$(MODULES)))
 REQUIRED_FILES := include/LinkerTypes.h \
     $(addprefix include/,$(addsuffix .h,$(MODULES))) $(LOCAL_SRC) \
-    $(CP4)/include/LoaderTypes.h $(CP4)/include/ObjectParser.h \
-    $(CP4)/src/ObjectParser.cpp main.cpp
+    include/LoaderTypes.h main.cpp
 
-OBJECTS := build/main.o $(patsubst %.cpp,build/%.o,$(LOCAL_SRC)) \
-    build/cp4/ObjectParser.o
+OBJECTS := build/main.o $(patsubst %.cpp,build/%.o,$(LOCAL_SRC))
 LIB_OBJ := $(filter-out build/main.o,$(OBJECTS))
 TEST_SRC := tests/test_linker.cpp
 TEST_OBJ := build/tests/test_linker.o
@@ -52,10 +48,6 @@ $(TARGET): $(OBJECTS)
 	$(CXX) $(CXXFLAGS) $(REQUIRED_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
 build/%.o: %.cpp
-	@mkdir -p $(dir $@)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(REQUIRED_FLAGS) $(DEPFLAGS) -c $< -o $@
-
-build/cp4/ObjectParser.o: $(CP4)/src/ObjectParser.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(REQUIRED_FLAGS) $(DEPFLAGS) -c $< -o $@
 
